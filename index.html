@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PRIME X | Production OS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { dark: '#0f172a', darker: '#020617', primary: '#3b82f6', accent: '#06b6d4', glass: 'rgba(30, 41, 59, 0.95)' },
+          fontFamily: { sans: ['Outfit', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-darker text-slate-200 antialiased overflow-hidden selection:bg-primary selection:text-white">
+
+  <audio id="soundSuccess" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+  <audio id="soundError" src="https://assets.mixkit.co/active_storage/sfx/2003/2003-preview.mp3"></audio>
+
+  <div id="app" class="h-screen flex flex-col relative overflow-hidden">
+    
+        <!-- HEADER (UPDATED FOR MOBILE VISIBILITY) -->
+    <header class="bg-glass backdrop-blur-md border-b border-white/10 hidden z-40 shrink-0" id="header">
+      <div class="w-full px-4 py-3 flex justify-between items-center">
+        
+        <!-- LEFT SIDE: MENU & LOGO -->
+        <div class="flex items-center gap-3">
+            
+            <!-- 1. BIG MENU BUTTON WITH GLOW -->
+            <button id="menuBtn" class="relative group bg-slate-800/80 border border-blue-500/30 text-blue-400 text-2xl p-3 rounded-xl shadow-[0_0_15px_rgba(59,130,246,0.2)] hover:bg-blue-600 hover:text-white hover:shadow-[0_0_20px_rgba(59,130,246,0.6)] transition-all active:scale-95">
+                <i class="fas fa-bars"></i>
+            </button>
+
+            <!-- 2. ENHANCED LOGO DISPLAY -->
+            <div class="flex items-center gap-2 pl-1">
+                <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-cyan-400 rounded-lg flex items-center justify-center shadow-lg transform rotate-3 border border-white/10">
+                    <i class="fas fa-cube text-white text-lg drop-shadow-md"></i>
+                </div>
+                <!-- Phone pe bhi naam dikhega ab, thoda stylish -->
+                <h1 class="text-xl font-bold tracking-wider text-white leading-none">
+                    PRIME X<span class="text-cyan-400 block text-[10px] font-mono tracking-[0.3em] uppercase">operating System</span>
+                </h1>
+            </div>
+        </div>
+
+          <!-- RIGHT SIDE: ROLE & LOGOUT -->
+        <div class="flex items-center gap-3">
+            <!-- Role Display (Visible on Mobile & Desktop) -->
+            <div class="text-right flex flex-col justify-center">
+                <span class="text-[8px] text-slate-500 uppercase font-bold tracking-wider leading-none mb-1"></span>
+                <span id="currentRoleDisplay" class="text-cyan-400 font-bold font-mono text-xs bg-slate-800/80 px-2 py-1 rounded border border-cyan-500/20 shadow-[0_0_10px_rgba(6,182,212,0.2)]">
+                    Loading...
+                </span>
+            </div>
+
+            <!-- Logout Button -->
+            <button id="logoutBtn" class="bg-slate-800 text-red-400 hover:bg-red-500 hover:text-white w-10 h-10 flex items-center justify-center rounded-xl transition border border-white/10 shadow-lg">
+                <i class="fas fa-power-off text-lg"></i>
+            </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- SIDEBAR -->
+    <nav id="sideMenu" class="fixed inset-y-0 left-0 w-64 bg-darker border-r border-white/10 z-50 transform -translate-x-full transition-transform duration-300 flex flex-col shadow-2xl">
+        <div class="p-6 border-b border-white/10 flex justify-between items-center">
+            <h2 class="text-xl font-bold text-white">MENU</h2>
+            <button id="closeMenuBtn" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="flex-1 py-4 space-y-1 px-2 overflow-y-auto">
+            <button onclick="switchView('dashboardView')" class="menu-item w-full text-left px-4 py-3 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition flex items-center gap-3">
+                <i class="fas fa-chart-line w-5"></i> Dashboard
+            </button>
+            <button onclick="switchView('activeUnitsView')" class="menu-item w-full text-left px-4 py-3 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition flex items-center gap-3">
+                <i class="fas fa-microchip w-5"></i> Active Kits
+            </button>
+            <button onclick="switchView('pendingUnitsView')" class="menu-item w-full text-left px-4 py-3 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition flex items-center gap-3">
+            <i class="fas fa-history w-5 text-orange-400"></i> Pending Kits
+            </button>
+            <button onclick="switchView('archivedUnitsView')" class="menu-item w-full text-left px-4 py-3 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition flex items-center gap-3">
+                <i class="fas fa-box-archive w-5"></i> Closed Kits
+            </button>
+            <div class="border-t border-white/5 my-2"></div>
+            <button onclick="switchView('aboutSystemView')" class="menu-item w-full text-left px-4 py-3 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition flex items-center gap-3">
+                <i class="fas fa-server w-5"></i> About System
+            </button>
+            <button onclick="switchView('aboutFounderView')" class="menu-item w-full text-left px-4 py-3 rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition flex items-center gap-3">
+                <i class="fas fa-user-astronaut w-5"></i> About Founder
+            </button>
+        </div>
+        <div class="p-4 text-[10px] text-slate-600 text-center">PRIME X OS</div>
+    </nav>
+    <div id="menuOverlay" class="fixed inset-0 bg-black/50 z-40 hidden backdrop-blur-sm"></div>
+
+    <!-- MAIN CONTENT -->
+    <main id="mainContainer" class="flex-grow relative overflow-hidden hidden bg-[url('https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=2070&auto=format&fit=crop')] bg-cover bg-center">
+        <div class="absolute inset-0 bg-darker/90 backdrop-blur-sm"></div>
+        <div class="relative z-10 h-full overflow-y-auto custom-scrollbar p-4" id="viewWrapper">
+            
+            <!-- 1. DASHBOARD -->
+            <div id="dashboardView" class="view-section hidden space-y-6 max-w-7xl mx-auto">
+                <div class="flex flex-col md:flex-row justify-between items-start gap-4">
+                 <div>
+    <h2 class="text-3xl font-bold text-white tracking-wide uppercase">Production Dashboard</h2>
+    <p class="text-sm text-blue-400 font-mono font-bold">lets track every output</p>
+</div>
+                    <div class="flex flex-wrap gap-2 bg-slate-900/80 p-2 rounded-xl border border-white/10">
+                        <input type="date" id="filterStartDate" class="bg-transparent border border-slate-700 text-white text-xs rounded px-2 py-1">
+                        <input type="date" id="filterEndDate" class="bg-transparent border border-slate-700 text-white text-xs rounded px-2 py-1">
+                        <select id="filterLine" class="bg-transparent border border-slate-700 text-white text-xs rounded px-2 py-1">
+                            <option value="All">All Lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option><option>Line 4</option><option>Line 5</option><option>Line 6</option><option>Line 7</option><option>Line 8</option>
+                        </select>
+                        <button id="applyFilter" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1 rounded text-xs font-bold">GO</button>
+                        <button onclick="exportManagerData()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1 rounded text-xs"><i class="fas fa-file-csv"></i></button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                    <div class="stat-card bg-slate-800/50 p-4 rounded-xl border-t-2 border-blue-500"><p class="text-[10px] uppercase font-bold text-slate-400">Input</p><div id="statInput" class="text-xl font-mono font-bold text-white">0</div></div>
+                    <div class="stat-card bg-slate-800/50 p-4 rounded-xl border-t-2 border-green-500"><p class="text-[10px] uppercase font-bold text-slate-400">Final Packed</p><div id="statPacked" class="text-xl font-mono font-bold text-green-400">0</div></div>
+                    <div class="stat-card bg-slate-800/50 p-4 rounded-xl border-t-2 border-red-500"><p class="text-[10px] uppercase font-bold text-slate-400">Reject</p><div id="statRejection" class="text-xl font-mono font-bold text-red-400">0</div></div>
+                    <div class="stat-card bg-slate-800/50 p-4 rounded-xl border-t-2 border-orange-500"><p class="text-[10px] uppercase font-bold text-slate-400">Semi FG</p><div id="statSemi" class="text-xl font-mono font-bold text-orange-400">0</div></div>
+                    <div class="stat-card bg-slate-800/50 p-4 rounded-xl border-t-2 border-purple-500"><p class="text-[10px] uppercase font-bold text-slate-400">Rework Pending</p><div id="statReworkPending" class="text-xl font-mono font-bold text-purple-400">0</div></div>
+                    <div class="stat-card bg-slate-800/50 p-4 rounded-xl border-t-2 border-cyan-500"><p class="text-[10px] uppercase font-bold text-slate-400">Kit Remaining</p><div id="statKitRemaining" class="text-xl font-mono font-bold text-cyan-400">0</div></div>
+                </div>
+                <div class="bg-dark/60 backdrop-blur-xl border border-white/10 rounded-2xl p-4 overflow-hidden">
+                   <div class="flex justify-between items-end mb-4">
+    <h3 class="text-white font-bold">Production Logs</h3>
+    <!-- MOBILE SCROLL INDICATOR (Only visible on Phone) -->
+    <div class="md:hidden flex items-center gap-1 animate-pulse text-cyan-400">
+        <span class="text-[10px] font-bold uppercase tracking-widest">Swipe</span>
+        <i class="fas fa-arrow-right-long"></i>
+    </div>
+</div>
+
+<!-- Table Container with Scroll Hint -->
+<div class="overflow-x-auto rounded border border-white/5 relative">
+    <!-- Fading Edge Effect for Visual Hint -->
+    <div class="absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-slate-900 to-transparent pointer-events-none md:hidden"></div>
+                        <table class="min-w-full text-sm text-left text-slate-300 whitespace-nowrap">
+              <thead class="bg-slate-900/80 text-xs uppercase font-bold text-slate-500">
+    <tr>
+        <th class="px-4 py-3">Date</th>
+        <th class="px-4">Line</th>
+        <th class="px-4">Kit ID</th>
+        <th class="px-4">Model</th>
+        <th class="px-4 text-right">INPUT</th>
+        <th class="px-4 text-right text-green-400">FINAL PACK</th>
+        <th class="px-4 text-right text-orange-400">SEMI FG</th>
+        <th class="px-4 text-right text-purple-400">REWORK</th>
+        <th class="px-4 text-right text-cyan-400">REMAINING</th>
+        <th class="px-4 text-right text-red-400">REJECTION</th>
+    </tr>
+</thead>
+                            <tbody id="reportTableBody" class="divide-y divide-slate-800 font-mono text-xs"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. ACTIVE UNITS -->
+            <div id="activeUnitsView" class="view-section hidden max-w-3xl mx-auto space-y-4">
+                <!-- Header & Action -->
+                <div class="flex justify-between items-end mb-4 px-2">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white tracking-wide">Active KITS</h2>
+                        <p class="text-[10px] text-slate-400 font-mono uppercase tracking-widest">prime X os</p>
+                    </div>
+                    <!-- New BIG Button -->
+                    <button id="addKitBtn" class="bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white shadow-[0_0_15px_rgba(59,130,246,0.5)] px-6 py-2 rounded-lg font-bold text-sm transition-all transform hover:scale-105 hidden flex items-center gap-2 border border-white/10">
+                        <i class="fas fa-plus-circle text-lg"></i> CREATE NEW KIT
+                    </button>
+                </div>
+
+                <!-- Compact Filter Box -->
+                <div class="bg-darker/80 backdrop-blur-md border border-white/10 p-3 rounded-xl mb-4 shadow-xl">
+                   <!-- Grid cols ko 4 kar diya taaki Type filter fit ho jaye -->
+<div class="grid grid-cols-4 gap-2 mb-2">
+    <input type="date" id="sidebarDateStart" class="bg-slate-800 border border-white/10 text-white text-[10px] rounded px-2 py-1 outline-none focus:border-blue-500 text-center">
+    <!-- Isko Sidebar Filter box ke andar jahan Search bar hai wahan paste karo -->
+<button onclick="exportActiveKits()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 rounded text-xs transition border border-white/5 ml-1" title="Export Active Data">
+    <i class="fas fa-file-csv"></i>
+</button>
+    <input type="date" id="sidebarDateEnd" class="bg-slate-800 border border-white/10 text-white text-[10px] rounded px-2 py-1 outline-none focus:border-blue-500 text-center">
+    
+    <!-- New Type Filter -->
+    <select id="sidebarTypeFilter" class="bg-slate-800 border border-white/10 text-white text-[10px] rounded px-2 py-1 outline-none focus:border-blue-500">
+        <option value="">All Types</option>
+        <option value="Component">⚙️ Part</option>
+        <option value="Final Unit">📦 Final</option>
+         <option value="Transferred">Transferred</option>
+    </select>
+
+    <select id="sidebarLineFilter" class="bg-slate-800 border border-white/10 text-white text-[10px] rounded px-2 py-1 outline-none focus:border-blue-500">
+        <option value="">All Lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option><option>Line 4</option><option>Line 5</option><option>Line 6</option><option>Line 7</option><option>Line 8</option>
+    </select>
+</div>
+                    <!-- Row 2: Search & Apply (Sleek) -->
+                    <div class="flex gap-2">
+                        <div class="relative flex-1">
+                            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                            <input type="text" id="kitSearch" placeholder="Search ID / Model..." class="w-full bg-slate-800 border border-white/10 text-white text-xs rounded pl-8 pr-2 py-2 outline-none focus:border-blue-500 transition placeholder:text-slate-600">
+                        </div>
+                        <button id="sidebarFilterBtn" class="bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white px-3 rounded text-xs transition border border-white/5"><i class="fas fa-filter"></i></button>
+                    </div>
+                </div>
+                <div id="kitList" class="space-y-2 pb-20"></div>
+            </div>
+            <!-- PENDING UNITS SECTION START -->
+            <!-- PENDING UNITS SECTION START -->
+            <div id="pendingUnitsView" class="view-section hidden max-w-3xl mx-auto space-y-4">
+                <div class="flex justify-between items-end mb-4 px-2">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white tracking-wide">Pending Kits</h2>
+                        <p class="text-[10px] text-orange-400 font-mono uppercase tracking-widest">Kits older than 3 Days</p>
+                    </div>
+                    <!-- NEW EXPORT BUTTON ADDED HERE -->
+                    <button onclick="exportPendingKits()" class="bg-green-600 hover:bg-green-500 text-white shadow-[0_0_15px_rgba(34,197,94,0.4)] px-4 py-2 rounded-lg font-bold text-xs transition-all flex items-center gap-2 border border-white/10">
+                        <i class="fas fa-file-excel"></i> Export Pending Data
+                    </button>
+                </div>
+                
+                <!-- NEW FILTER BOX FOR PENDING KITS (Baaki code same rahega...) -->
+    <!-- NEW FILTER BOX FOR PENDING KITS -->
+<div class="bg-darker/80 backdrop-blur-md border border-white/10 p-3 rounded-xl mb-4 shadow-xl">
+   <div class="grid grid-cols-4 gap-2 mb-2">
+    <input type="date" id="pendingDateStart" class="bg-slate-800 border border-white/10 text-white text-[10px] rounded px-2 py-1 outline-none focus:border-orange-500 text-center">
+    <input type="date" id="pendingDateEnd" class="bg-slate-800 border border-white/10 text-white text-[10px] rounded px-2 py-1 outline-none focus:border-orange-500 text-center">
+    
+    <!-- New Type Filter -->
+    <select id="pendingTypeFilter" class="bg-slate-800 border border-white/10 text-white text-[10px] rounded px-2 py-1 outline-none focus:border-orange-500">
+        <option value="">All Types</option>
+        <option value="Component">⚙️ Part</option>
+        <option value="Final Unit">📦 Final</option>
+        <option value="Transferred">Transferred</option>
+    </select>
+
+    <select id="pendingLineFilter" class="bg-slate-800 border border-white/10 text-white text-[10px] rounded px-2 py-1 outline-none focus:border-orange-500">
+        <option value="">All Lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option><option>Line 4</option><option>Line 5</option><option>Line 6</option><option>Line 7</option><option>Line 8</option>
+    </select>
+</div>
+    <!-- Row 2: Search Bar -->
+    <div class="flex gap-2">
+        <div class="relative flex-1">
+            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+            <input type="text" id="pendingKitSearch" placeholder="Search Pending ID..." class="w-full bg-slate-800 border border-white/10 text-white text-xs rounded pl-8 pr-2 py-2 outline-none focus:border-orange-500 transition">
+        </div>
+        <button onclick="renderPendingKits()" class="bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white px-3 rounded text-xs transition border border-white/5"><i class="fas fa-filter"></i></button>
+    </div>
+</div>
+    <div id="pendingKitList" class="space-y-2 pb-20"></div>
+</div>
+<!-- PENDING UNITS SECTION END -->
+
+            <!-- 3. DETAILS VIEW -->
+            <div id="detailsView" class="view-section hidden max-w-4xl mx-auto">
+                <button onclick="switchView('activeUnitsView')" class="mb-4 text-slate-400 hover:text-white text-xs"><i class="fas fa-arrow-left"></i> Back</button>
+                <div id="dynamicDetailsContainer"></div>
+            </div>
+
+        <!-- 4. ARCHIVED UNITS -->
+<div id="archivedUnitsView" class="view-section hidden max-w-3xl mx-auto space-y-4">
+     <div class="flex justify-between items-center bg-slate-900/50 p-4 rounded-xl border border-white/10">
+        <h2 class="text-xl font-bold text-white">Closed Kits</h2>
+        
+        <!-- 🟢 YE NAYA BUTTON HAI (ID ke saath) -->
+        <button id="exportArchiveBtn" class="bg-emerald-900/50 text-emerald-400 px-3 py-1 rounded text-xs border border-emerald-500/30 hover:bg-emerald-900 hover:text-white transition">
+            <i class="fas fa-file-csv mr-1"></i> Export Data
+        </button>
+
+    </div>
+   <div class="bg-slate-800/50 p-3 rounded-xl grid grid-cols-2 gap-2">
+     <input type="date" id="closedDateStart" class="form-input text-xs"><input type="date" id="closedDateEnd" class="form-input text-xs">
+     
+     <!-- New Type Filter -->
+     <select id="closedTypeFilter" class="form-input text-xs">
+         <option value="">All Types</option>
+         <option value="Component">⚙️ Part</option>
+         <option value="Final Unit">📦 Final</option>
+         <option value="Transferred">Transferred</option>
+     </select>
+
+     <select id="closedLineFilter" class="form-input text-xs"><option value="">All Lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option><option>Line 4</option><option>Line 5</option><option>Line 6</option><option>Line 7</option><option>Line 8</option></select>
+     
+     <input type="text" id="closedKitSearch" placeholder="Search Closed ID..." class="col-span-2 form-input text-xs">
+          <button id="closedFilterBtn" class="col-span-2 bg-slate-700 text-white text-xs py-2 rounded">Search Archive</button>
+   </div>
+   <!-- 👇 YE MISSING THA, ISLIYE DATA NAHI DIKH RAHA THA 👇 -->
+   <div id="closedKitList" class="space-y-2 pb-20 mt-4"></div>
+</div>
+
+                       <!-- 5. ABOUT SYSTEM (UPDATED CONTENT) -->
+            <div id="aboutSystemView" class="view-section hidden max-w-3xl mx-auto pt-6 px-4">
+                <div class="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-2xl p-8 relative overflow-hidden">
+                    
+                    <!-- Background Glow Effect -->
+                    <div class="absolute top-0 right-0 w-40 h-40 bg-blue-500/10 rounded-full blur-[60px]"></div>
+
+                    <!-- Heading (Same as before) -->
+                    <h2 class="text-3xl font-bold text-white mb-6 tracking-wide relative z-10">PRIME X: The Future</h2>
+                    
+                    <!-- New Content Area -->
+                    <div class="space-y-5 text-slate-300 text-sm leading-7 relative z-10 font-light">
+                        
+                        <p>
+                            <strong class="text-white">Prime X</strong> is a production management website designed to digitally track daily production activities in factories and assembly lines.
+                        </p>
+
+                        <p>
+                            Users log in based on their role—<span class="text-cyan-400 font-bold">Data Incharge</span>, <span class="text-cyan-400 font-bold">Line Leader</span>, or <span class="text-cyan-400 font-bold">Manager</span>. 
+                            Line Leaders and Data Incharges enter real-time production data such as input used, packed output, rejection, and rework details.
+                        </p>
+
+                        <!-- Highlighted Box for Key Benefit -->
+                        <div class="bg-white/5 border-l-4 border-blue-500 p-4 rounded-r-lg my-2">
+                            <p class="text-slate-200">
+                                This data is automatically organized and shown on a central dashboard, giving managers a clear overview of production performance, efficiency, and losses.
+                            </p>
+                        </div>
+
+                        <p>
+                            Prime X reduces manual work, minimizes errors, and helps management make <strong class="text-green-400">faster and more accurate decisions</strong>.
+                        </p>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. ABOUT FOUNDER -->
+            <div id="aboutFounderView" class="view-section hidden max-w-3xl mx-auto pt-6 px-4">
+                <div class="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-2xl p-8 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-[50px]"></div>
+                    <div class="flex flex-col md:flex-row gap-6 items-start relative z-10">
+                         <div class="shrink-0 mx-auto md:mx-0 text-center">
+                            <div class="w-24 h-24 bg-slate-800 rounded-full border-2 border-blue-500/50 flex items-center justify-center mx-auto shadow-[0_0_20px_rgba(59,130,246,0.3)]">
+                                <i class="fas fa-user-astronaut text-4xl text-slate-200"></i>
+                            </div>
+                            <!-- NAME HIGHLIGHTED & BIGGER -->
+                            <h3 class="text-3xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-300 to-blue-400 mt-4 glow-text tracking-wider uppercase">SOHAIL SHAIK</h3>
+                            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-[0.2em] mt-1">Founder & Developer</p>
+                        </div>
+                        
+                        <!-- NEW STORY ADDED -->
+                        <div class="space-y-4 text-sm text-slate-300 leading-relaxed font-light border-l-2 border-blue-500/20 pl-4 md:pl-6 py-2">
+                            <p class="italic text-slate-400">"I feel a problem in the industry where many tasks were still done manually. To solve this, I built a digital software that helps record accurate data and reduces extra work for managers.</p>
+                            <p>This allows them to spend more time on actual production instead of paperwork. For <b class="text-blue-400">Sohail</b>, this project is an important step and the beginning of many practical solutions he plans to build in the future."</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center mt-8"><p class="text-[10px] text-slate-600 font-mono">© 2026/01 Developed by Sohail.</p></div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- LOGIN SCREEN -->
+    <section id="loginSection" class="absolute inset-0 z-50 bg-darker flex items-center justify-center px-4">
+         <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=2070&auto=format&fit=crop')] bg-cover bg-center opacity-10"></div>
+         <div class="w-full max-w-lg bg-dark/80 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-8 relative z-10">
+            <div class="mb-8 text-center">
+                <h1 class="text-3xl font-bold text-white mb-1 tracking-wide">PRIME <span class="text-blue-500">X</span></h1>
+                <p class="text-slate-500 font-mono text-xs">makes production easy faster and better.</p>
+            </div>
+            <form id="firebaseLoginForm" class="space-y-4">
+                <div class="group"><label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Email</label><input type="email" id="loginEmail" class="form-input w-full" placeholder="user@primex.com" required></div>
+                <div class="group"><label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">password</label><input type="password" id="loginPassword" class="form-input w-full" placeholder="••••••••" required></div>
+                <div id="loginErrorMsg" class="text-red-400 text-xs text-center hidden"></div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-blue-600/20">LOG IN</button>
+            </form>
+         </div>
+    </section>
+
+  </div>
+
+  <!-- MODALS -->
+  <div id="addKitModal" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+      <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-md p-6">
+          <h3 class="text-lg font-bold text-white mb-4 border-b border-white/10 pb-2">Initialize New Kit</h3>
+          <form id="addKitForm" class="space-y-3">
+              <input id="kitIdInput" class="form-input" placeholder="Kit ID" required />
+              <input type="date" id="kitDateInput" class="form-input" required />
+              <input id="modelInput" class="form-input" placeholder="Model Name" required />
+              <div class="grid grid-cols-2 gap-2">
+                  <div><label class="modal-label">Type</label><select id="kitTypeInput" class="form-input" required><option value="Component">⚙️ Part</option><option value="Final Unit">📦 Final</option></select></div>
+                  <div><label class="modal-label">Qty</label><input type="number" id="totalQtyInput" class="form-input" placeholder="0" required /></div>
+              </div>
+              <input id="linkedKitsInput" class="form-input" placeholder="Linked IDs (Optional)" />
+              <select id="issuedLineInput" class="form-input" required><option value="">Select Line</option><option>Line 1</option><option>Line 2</option><option>Line 3</option><option>Line 4</option><option>Line 5</option><option>Line 6</option><option>Line 7</option><option>Line 8</option></select>
+              <div class="flex justify-end gap-2 pt-2"><button type="button" id="cancelAddKitBtn" class="px-4 py-2 text-slate-400 hover:text-white">Cancel</button><button type="submit" class="bg-green-600 text-white px-4 py-2 rounded font-bold">Create</button></div>
+          </form>
+      </div>
+  </div>
+
+  <div id="transferModal" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+      <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-md p-6">
+          <h3 class="text-white font-bold mb-4">Transfer Protocol</h3>
+          <form id="transferForm" class="space-y-3">
+              <input id="transferKitId" class="form-input bg-slate-800" readonly />
+              <input id="transferFrom" class="form-input bg-slate-800" readonly />
+              <select id="transferTo" class="form-input" required><option value="">To Line</option><option>Line 1</option><option>Line 2</option><option>Line 3</option><option>Line 4</option><option>Line 5</option><option>Line 6</option><option>Line 7</option><option>Line 8</option></select>
+              <input type="number" id="transferQty" class="form-input" placeholder="Qty" required />
+              <input type="text" id="transferRemarks" class="form-input" placeholder="Remarks" />
+              <div class="flex justify-end gap-2 pt-2"><button type="button" id="cancelTransferBtn" class="text-slate-400">Cancel</button><button type="submit" class="bg-orange-600 text-white px-4 py-2 rounded font-bold">Transfer</button></div>
+          </form>
+      </div>
+  </div>
+
+  <div id="resultModal" class="fixed inset-0 bg-black/90 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+      <div class="bg-slate-900 border border-emerald-500/30 rounded-2xl w-full max-w-sm p-6 text-center">
+          <div class="w-16 h-16 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-4"><i class="fas fa-check text-2xl text-emerald-400"></i></div>
+          <h3 class="text-xl font-bold text-white">Saved</h3>
+          <div class="my-4 bg-slate-800 p-3 rounded text-sm space-y-1 font-mono">
+              <div class="flex justify-between text-slate-400"><span>In:</span><span class="text-white" id="resInput">0</span></div>
+              <div class="flex justify-between text-slate-400"><span>Pk:</span><span class="text-green-400" id="resOutput">0</span></div>
+              <div class="flex justify-between text-slate-400"><span>Rej:</span><span class="text-red-400" id="resRej">0</span></div>
+          </div>
+          <div class="flex gap-2"><button id="whatsappShareBtn" class="flex-1 bg-green-600 py-2 rounded text-white text-sm font-bold"><i class="fab fa-whatsapp"></i> Share</button><button onclick="document.getElementById('resultModal').classList.add('hidden')" class="flex-1 bg-slate-700 py-2 rounded text-white text-sm">Close</button></div>
+      </div>
+  </div>
+
+  <!-- TEMPLATE FOR LINE LEADER FORM (Fixed IDs to Classes) -->
+  <div id="lineLeaderFormTemplate" class="hidden">
+      <div class="bg-dark/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6">
+          <form class="shift-form grid grid-cols-1 md:grid-cols-2 gap-4">
+               <div class="md:col-span-2 bg-yellow-900/10 border border-yellow-500/20 p-3 rounded flex justify-between items-center"><span class="text-xs text-yellow-500 font-bold">DATE</span><input type="date" name="entryDate" class="bg-transparent text-white text-sm outline-none text-right" required></div>
+               <!-- Locked Fields Section -->
+               <div class="md:col-span-2 grid grid-cols-2 gap-4">
+                   <div><label class="modal-label text-yellow-500">Kit ID (Locked)</label><input name="kitIdDisplay" class="form-input bg-darker font-bold text-yellow-500 border-yellow-500/20" readonly /></div>
+                   <div><label class="modal-label text-cyan-400">Model (Locked)</label><input name="modelDisplay" class="form-input bg-darker text-slate-400 border-white/5" readonly /></div>
+               </div>
+               
+               <div><label class="modal-label">Line (Locked)</label><input name="lineSelect" class="form-input bg-darker text-slate-400 border-white/5" readonly /></div>
+               <div><label class="modal-label">Leader Name</label><input name="leaderName" class="form-input" placeholder="Enter your name" required /></div>
+               <div>
+    <label class="modal-label">PQC Name</label>
+    <select name="pqcSelect" class="form-input" required>
+        <option value="">-- Select PQC --</option>
+        <option>Nikhil</option>
+        <option>Shubhum</option>
+        <option>Minu</option>
+        <option>Vinod</option>
+        <option>Yaseen</option>
+        <option>Prashant</option>
+        <option>Arif</option>
+        <option>Shukanya</option>
+    </select>
+</div>
+               <div class="md:col-span-2 bg-blue-900/20 border border-blue-500/30 p-2 rounded text-xs text-blue-300 font-mono hidden calc-helper">Diff: <span class="calc-diff font-bold">0</span></div>
+               <div class="grid grid-cols-2 gap-4 md:col-span-2">
+                   <div><label class="modal-label">Input</label><input type="number" name="inputUsed" class="form-input calc-input" required /></div>
+                   <div><label class="modal-label text-green-400">Packed</label><input type="number" name="outputQty" class="form-input border-green-500/30 calc-input" required /></div>
+                   <div><label class="modal-label text-red-400">Reject</label><input type="number" name="rejectionQty" class="form-input border-red-500/30 calc-input" required /></div>
+                   <div><label class="modal-label text-orange-400">Semi</label><input type="number" name="semiQty" class="form-input border-orange-500/30 calc-input" required /></div>
+                   <div><label class="modal-label text-purple-400">Rework</label><input type="number" name="reworkQty" class="form-input border-purple-500/30 calc-input" required /></div>
+               </div>
+               <div class="md:col-span-2"><input name="remarksInput" class="form-input" placeholder="Remarks" /></div>
+               <button type="submit" class="md:col-span-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold py-3 rounded-lg mt-2">Commit Data</button>
+          </form>
+      </div>
+  </div>
+
+  <div id="kitDetailTemplate" class="hidden">
+      <div class="bg-dark/40 backdrop-blur-xl border border-white/10 rounded-2xl p-6 relative kit-detail-card"></div>
+  </div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>

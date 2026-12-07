@@ -193,6 +193,28 @@ for (const vp of VIEWS) {
   if (blocked === 0) ok(true, `${String(vp.w + 'x' + vp.h).padEnd(9)} no prop blocks a sightline`);
 }
 
+// ---------------------------------------------------------------- camera feel
+// The budget above only proves nothing is in the way. Telemetry from the live
+// console also shows how long each station takes to frame: an eye that has to
+// cross half the plant reads as a swoop, so the approach is capped by LOS angle.
+console.log('\n[4b] camera approach');
+let worstPitch = 0;
+for (let n = 1; n <= 20; n++) {
+  const key = CONTROLS[n - 1].stage;
+  const station = STATIONS[n - 1];
+  const [ex, ey, ez] = cameraFor(station, key, 1);
+  const p = new THREE.Vector3(station[0], 1.0, station[1]);
+  const dir = new THREE.Vector3(ex, ey, ez).sub(p);
+  const pitch = Math.abs((Math.atan2(dir.y, Math.hypot(dir.x, dir.z)) * 180) / Math.PI);
+  // a station should be approached from its own side of the hall, not across it
+  const lateral = Math.abs(station[0] - ex) < 26;
+  worstPitch = Math.max(worstPitch, pitch);
+  if (!lateral) ok(false, `step ${n} camera approaches from ${(station[0] - ex).toFixed(1)} m across the hall`);
+  if (pitch > 46) ok(false, `step ${n} camera looks down at ${pitch.toFixed(0)}° — too top-down`);
+}
+ok(worstPitch <= 46, `steepest camera pitch ${worstPitch.toFixed(0)}° (limit 46°)`);
+
+
 // ---------------------------------------------------------------- structure
 console.log('\n[5] building');
 const dockInside = DOCK.width > 60;

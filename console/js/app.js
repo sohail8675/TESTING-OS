@@ -11,12 +11,18 @@ import {
   DECK_URL,
   TRACKER_URL,
   demoSession,
+  fromTracker,
   computeSession,
 } from './model.js';
+import { fetchSnapshot, describe } from './source.js';
 
 // ---------------------------------------------------------------- state
 const state = {
   session: demoSession(7),
+  demo: demoSession(7),
+  sheet: null,
+  snapshot: null,
+  source: 'demo',
   selected: 1,
   labels: true,
   mes: false,
@@ -33,7 +39,10 @@ function loadSession() {
     const raw = localStorage.getItem('aiad.session');
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.results && Object.keys(parsed.results).length) return parsed;
+      // only demo edits are restorable — a sheet session is a snapshot, not a record
+      if (parsed && parsed.source !== 'sheet' && parsed.results && Object.keys(parsed.results).length) {
+        return parsed;
+      }
     }
   } catch (_) {
     /* storage may be blocked inside an embedded frame */
@@ -42,6 +51,7 @@ function loadSession() {
 }
 
 function saveSession() {
+  if (state.source !== 'demo') return; // never overwrite the demo profile from a what-if on the sheet
   try {
     localStorage.setItem('aiad.session', JSON.stringify(state.session));
   } catch (_) {
@@ -112,9 +122,16 @@ function paintGauge() {
   $('railScore').textContent = `${v.toFixed(1)}%`;
 
   const p = $('posture');
-  const label = { controlled: 'CONTROLLED', watch: 'WATCH', exposed: 'EXPOSED' }[k.posture];
-  p.className = `posture is-${k.posture}`;
-  p.querySelector('span').textContent = label;
+  const partial = state.source === 'sheet' && k.progress < 100;
+  if (partial) {
+    p.className = 'posture is-live';
+    p.querySelector('span').textContent = `PARTIAL · ${k.progress}% VERIFIED`;
+    fill.style.stroke = '#4d8dff';
+  } else {
+    const label = { controlled: 'CONTROLLED', watch: 'WATCH', exposed: 'EXPOSED' }[k.posture];
+    p.className = `posture is-${k.posture}`;
+    p.querySelector('span').textContent = label;
+  }
 
   $('fCrit').textContent = k.findings.critical;
   $('fMajor').textContent = k.findings.major;
@@ -125,8 +142,15 @@ function paintGauge() {
     (a, r) => a + (r.evidence || 0),
     0
   );
-  const grnRec = state.session.results['16:grn-in-window'];
-  $('kpiGrn').textContent = grnRec && grnRec.verdict === 'fail' ? '+9.4' : '+1.2';
+  // GRN lag only exists once step 16 has been checked on the floor or in the sheet
+  if (state.source === 'sheet') {
+    const grnRow = state.sheet?.rows?.get(16);
+    const g = grnRow?.ground;
+    $('kpiGrn').textContent = g === 'fail' ? '+9.4' : g === 'ok' ? '+1.2' : '—';
+  } else {
+    const grnRec = state.session.results['16:grn-in-window'];
+    $('kpiGrn').textContent = grnRec ? (grnRec.verdict === 'fail' ? '+9.4' : '+1.2') : '—';
+  }
 }
 
 // ---------------------------------------------------------------- HUD: flow
@@ -221,6 +245,8 @@ function paintInspector() {
     qs.innerHTML += `<span><i>${i + 1}</i>${q}</span>`;
   });
 
+  paintTrow(c);
+
   $('inspNote').textContent = c.note;
   $('prevBtn').disabled = c.n === 1;
   $('nextBtn').disabled = c.n === 20;
@@ -261,6 +287,56 @@ function setVerdict(control, ctl, verdict) {
     };
   }
   saveSession();
+  recalc();
+  paintInspector();
+}
+
+// ---------------------------------------------------------------- HUD: tracker row
+const VERDICT_CLASS = { ok: 'ok', fail: 'fail', na: 'na' };
+const VERDICT_TEXT = { ok: 'OK', fail: 'ISSUE', na: 'N/A' };
+
+function paintTrow(control) {
+  // demo verdicts are seeded, not recorded — only the sheet gets a tracker row
+  const box = $('inspTrow');
+  const row = state.source === 'sheet' ? state.sheet?.rows?.get(control.n) : null;
+  box.hidden = !row;
+  if (!row) return;
+
+  const set = (id, value, verdict) => {
+    const el = $(id).querySelector('b');
+    el.textContent = value;
+    el.className = verdict ? VERDICT_CLASS[verdict] || '' : '';
+  };
+  set('inspGround', row.ground ? VERDICT_TEXT[row.ground] || String(row.ground) : 'NOT YET', row.ground);
+  set('inspMesV', row.mes ? VERDICT_TEXT[row.mes] || String(row.mes) : 'NOT YET', row.mes);
+
+  const find = $('inspFind').querySelector('b');
+  find.textContent = row.finding ? 'LOGGED' : 'NONE';
+  find.className = row.finding ? 'fail' : '';
+}
+
+// ---------------------------------------------------------------- source switching
+function setSource(src) {
+  const sheet = src === 'sheet';
+  if (sheet && !state.sheet) return; // nothing loaded yet — the switch never lies
+  state.source = src;
+  state.session = sheet ? state.sheet : state.demo;
+
+  const sw = $('srcSwitch');
+  for (const b of sw.children) b.classList.toggle('on', b.dataset.src === src);
+
+  const pill = $('pillSource');
+  if (sheet) {
+    const d = describe(state.snapshot);
+    pill.textContent = `SHEET · ${d.recorded}/${d.steps || 20} STEPS · ${d.time}`;
+    pill.classList.add('is-sheet');
+    pill.title = 'Verdicts read from the Audit Tracker snapshot. Unrecorded checks stay unverified.';
+  } else {
+    pill.textContent = 'DEMO DATA';
+    pill.classList.remove('is-sheet');
+    pill.title = 'Seeded demonstration profile — every check resolved.';
+  }
+
   recalc();
   paintInspector();
 }
@@ -452,7 +528,43 @@ setInterval(() => {
 }, 1000);
 
 // ---------------------------------------------------------------- boot
-state.session = loadSession();
+state.demo = loadSession();
+state.session = state.demo;
+
+const bootSnapshot = fetchSnapshot().then((r) => {
+  if (!r.ok) {
+    console.warn('[aiad] tracker snapshot unavailable:', r.error);
+    const pill = $('pillSource');
+    pill.textContent = 'SHEET OFFLINE';
+    pill.title = `Could not read ${r.url} — ${r.error}`;
+    return r;
+  }
+  state.snapshot = r.snapshot;
+  state.sheet = fromTracker(r.snapshot);
+  console.info('[aiad] tracker snapshot loaded:', r.url);
+  const d = describe(r.snapshot);
+  const pill = $('pillSource');
+  pill.textContent = `SHEET · ${d.recorded}/${d.steps || 20} STEPS`;
+  pill.title = `${r.url} · synced ${d.time}`;
+  $('srcSwitch').querySelector('button[data-src="sheet"]').disabled = false;
+  // open on the live sheet when it carries any verdict, demo otherwise
+  if (d.recorded > 0 && !state.userPicked) setSource('sheet');
+  return r;
+}).catch((err) => {
+  console.error('[aiad] snapshot boot failed:', err && err.message ? err.message : err);
+  return { ok: false, error: String(err) };
+});
+
+$('srcSwitch').querySelector('button[data-src="sheet"]').disabled = true;
+
+$('srcSwitch').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-src]');
+  if (!btn) return;
+  state.userPicked = true; // late snapshot arrival must not yank the view
+  if (btn.dataset.src === 'sheet' && !state.sheet) bootSnapshot.then(() => setSource('sheet'));
+  else setSource(btn.dataset.src);
+});
+
 recalc();
 
 const startStep = (() => {
@@ -491,4 +603,7 @@ window.__console = {
     setVerdict(c, c.controls[idx], v);
   },
   overview: () => S.focusOverview(true),
+  source: () => state.source,
+  setSource,
+  sheet: () => ({ rows: state.sheet?.recorded ?? 0, snapshot: state.snapshot }),
 };

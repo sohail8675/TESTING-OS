@@ -274,7 +274,7 @@ for (const st of Object.values(STAGES)) {
     new THREE.MeshBasicMaterial({ map: nameTex, transparent: true, depthWrite: false })
   );
   paint.rotation.x = -Math.PI / 2;
-  paint.rotation.z = Math.PI;
+  paint.rotation.z = Math.PI; // readable from the hall-side audit cameras
   paint.position.set(0, 0.035, b.d / 2 - b.d * 0.11);
   g.add(paint);
 
@@ -452,7 +452,7 @@ function buildTruck() {
   id.position.set(0.4, 3.35, 1.55);
   g.add(id);
 
-  const tag = sign('45G1 · RAW MATERIAL · 28.4 T', {
+  const tag = sign('45G1 · RAW MAT · 28.4 T', {
     size: 22,
     mono: true,
     px: 0.009,
@@ -845,7 +845,7 @@ function buildStation(control) {
     new THREE.MeshBasicMaterial({ map: ringTex, transparent: true, depthWrite: false })
   );
   decal.rotation.x = -Math.PI / 2;
-  decal.rotation.z = Math.PI; // read upright from the hall side
+  decal.rotation.z = Math.PI; // authored to read from the hall side (south → north)
   decal.position.y = 0.085;
   g.add(decal);
 

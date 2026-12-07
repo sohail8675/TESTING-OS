@@ -113,6 +113,31 @@ canvas#stage{position:fixed; inset:0; display:block; width:100%; height:100%}
 .posture.is-watch{color:var(--warn); border-color:rgba(255,162,58,.42); background:rgba(255,162,58,.1)}
 .posture.is-exposed{color:var(--bad); border-color:rgba(255,77,77,.42); background:rgba(255,77,77,.1)}
 .posture.is-controlled{color:var(--ok); border-color:rgba(57,217,138,.42); background:rgba(57,217,138,.1)}
+.posture.is-live{color:#4d8dff; border-color:rgba(77,141,255,.45); background:rgba(77,141,255,.1)}
+
+/* verdict source switch */
+.srcswitch{display:grid; grid-template-columns:1fr 1fr; gap:3px; padding:3px;
+  background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:7px}
+.srcswitch button{
+  font:700 8.5px/1 var(--mono); letter-spacing:.13em; text-transform:uppercase; padding:7px 2px;
+  border:0; border-radius:5px; background:transparent; color:var(--dim); cursor:pointer;
+  transition:background .2s, color .2s;
+}
+.srcswitch button:hover{color:var(--ink)}
+.srcswitch button.on{background:rgba(214,228,244,.16); color:var(--ink)}
+.srcswitch button:disabled{opacity:.35; cursor:progress}
+.srcswitch button[data-src="sheet"].on{background:rgba(77,141,255,.24); color:#bcd4ff}
+
+/* tracker row inside the inspector */
+.trow:not([hidden]){display:grid}
+.trow{grid-template-columns:auto repeat(3,minmax(0,1fr)); gap:6px; align-items:stretch;
+  margin:0 0 11px; padding:7px 8px; border-radius:8px;
+  background:rgba(77,141,255,.06); border:1px solid rgba(77,141,255,.22)}
+.trow .tl{font:700 7.5px/1 var(--mono); letter-spacing:.16em; color:#7fa8f0; align-self:center; padding-right:4px}
+.trow .tv{display:flex; flex-direction:column; gap:3px; min-width:0}
+.trow .tv i{font:700 7px/1 var(--mono); letter-spacing:.14em; color:var(--dim); font-style:normal}
+.trow .tv b{font:600 10.5px/1.2 var(--sans); color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.trow .tv b.ok{color:var(--ok)} .trow .tv b.fail{color:var(--bad)} .trow .tv b.na{color:var(--dim)}
 
 .stages{display:flex; flex-direction:column; gap:6px; flex:1; min-height:0; overflow:auto; scrollbar-width:none}
 .stages::-webkit-scrollbar{display:none}
@@ -337,8 +362,13 @@ canvas#stage{position:fixed; inset:0; display:block; width:100%; height:100%}
   body{overflow:hidden}
   #rail{display:none}
   #top{height:52px; padding:0 11px; gap:10px}
-  .ident-txt b{font-size:10px; letter-spacing:.06em}
+  .ident{min-width:0; flex:1 1 auto; overflow:hidden}
+  .ident-txt{min-width:0}
+  .ident-txt b{font-size:9.5px; letter-spacing:.04em; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .ident-txt span{display:none}
+  .mark{flex:0 0 auto}
+  .topactions{flex:0 0 auto}
+  .topactions .ghost:not([data-act="labels"]):not([data-act="mes"]):not(.icon){display:none}
   .statusline{display:none}
   .topactions{gap:4px; margin-left:auto}
   .ghost{padding:8px; font-size:9.5px}

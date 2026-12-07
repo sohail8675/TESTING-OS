@@ -56,6 +56,8 @@ export const INTERIOR = { x: 0, z: 8, minX: -50, maxX: 54, minZ: -20, maxZ: 18 }
 
 /** per-stage camera shaping: distance, height, and swing around the station */
 export const CAM = {
+  // offsets are (east, height, north) from the station — the eye always sits
+  // south of the point it inspects, so racks never fill the near plane
   RECEIVING: { off: [7.2, 7.0, -15.0] },   // trailer and dock behind the station
   IQC: { off: [8.0, 8.4, -15.0] },
   PUTAWAY: { off: [-11.0, 8.2, -10.0] },

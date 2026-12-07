@@ -28,6 +28,7 @@
 
   <div class="statusline" role="status" aria-live="polite">
     <span class="pill live"><em></em>LIVE</span>
+    <span class="pill" id="pillSource" title="Where these verdicts come from">DEMO DATA</span>
     <span class="pill" id="pillAudit">AUD-2041</span>
     <span class="pill" id="pillClock">--:--:--</span>
   </div>
@@ -46,6 +47,10 @@
   <div class="railhead">
     <span>CONTROL MATRIX</span>
     <b id="railScore">—</b>
+  </div>
+
+  <div class="srcswitch" id="srcSwitch" role="group" aria-label="Verdict source">
+    <button data-src="demo" class="on">Demo</button><button data-src="sheet">Live sheet</button>
   </div>
 
   <div class="gauge" id="gauge">
@@ -85,6 +90,13 @@
 
   <h1 id="inspTitle">Container received</h1>
   <p id="inspVerify" class="verify"></p>
+
+  <div class="trow" id="inspTrow" hidden>
+    <span class="tl">TRACKER</span>
+    <span class="tv" id="inspGround"><i>Ground</i><b>—</b></span>
+    <span class="tv" id="inspMesV"><i>MES</i><b>—</b></span>
+    <span class="tv" id="inspFind"><i>Finding</i><b>—</b></span>
+  </div>
 
   <div class="checks" id="checks"></div>
 
@@ -160,6 +172,13 @@
         <h3>Scoring</h3>
         <p class="fine">Each check carries a severity weight — critical 1.0, major 0.62, minor 0.30. Integrity is the weighted pass rate. N/A removes a check from both sides. Posture: <b>Controlled</b> ≥95 and no critical; <b>Watch</b> ≥78 with ≤3 critical; otherwise <b>Exposed</b>.</p>
       </div>
+      <div class="g-col">
+        <h3>The live tracker</h3>
+        <p class="fine">Verdicts come from the <b>Audit Tracker</b> sheet. <b>Live sheet</b> shows only what the tracker records — untouched checks stay grey. <b>Demo</b> is the seeded full-coverage profile used to demonstrate the console. Sync is stamped in the top bar. Verdicts you click in Live sheet mode are a what-if — the sheet stays the record, so they reset on reload.</p>
+      </div>
+    </div>
+
+    <div class="g-grid">
       <div class="g-col">
         <h3>Keyboard</h3>
         <p class="fine"><kbd>←</kbd> <kbd>→</kbd> walk controls · <kbd>1</kbd>–<kbd>9</kbd> jump · <kbd>O</kbd> overview · <kbd>R</kbd> replay · <kbd>L</kbd> labels · <kbd>M</kbd> MES overlay · <kbd>Esc</kbd> close · deep links <code>#9</code></p>

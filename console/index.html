@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>AIAD · Container Integrity Console</title>
+<meta name="description" content="Live audit telemetry for the container to kitting flow: 20 control points, 44 weighted checks, four stage bays." />
+<meta name="theme-color" content="#06080b" />
+<link rel="stylesheet" href="./style.css" />
+</head>
+<body class="booting">
+
+<canvas id="stage"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+<div class="scan" aria-hidden="true"></div>
+
+<!-- ============================== TOP BAR ============================== -->
+<header id="top">
+  <div class="ident">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" width="26" height="26"><path d="M6 22V10l10-5 10 5v12l-10 5z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 10l10 5 10-5M16 15v12" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".65"/></svg>
+    </span>
+    <div class="ident-txt">
+      <b>AIAD <i>·</i> CONTAINER INTEGRITY</b>
+      <span>PLANT 02 / NARSARAOPET · SHIFT B</span>
+    </div>
+  </div>
+
+  <div class="statusline" role="status" aria-live="polite">
+    <span class="pill live"><em></em>LIVE</span>
+    <span class="pill" id="pillAudit">AUD-2041</span>
+    <span class="pill" id="pillClock">--:--:--</span>
+  </div>
+
+  <div class="topactions">
+    <button class="ghost" data-act="overview">Overview</button>
+    <button class="ghost" data-act="replay">▶ Replay audit</button>
+    <button class="ghost" data-act="labels">Labels</button>
+    <button class="ghost" data-act="mes">MES overlay</button>
+    <button class="ghost icon" data-act="guide" aria-label="Guide">?</button>
+  </div>
+</header>
+
+<!-- ============================== LEFT RAIL ============================== -->
+<aside id="rail" aria-label="Stage and control navigator">
+  <div class="railhead">
+    <span>CONTROL MATRIX</span>
+    <b id="railScore">—</b>
+  </div>
+
+  <div class="gauge" id="gauge">
+    <svg viewBox="0 0 120 120" width="112" height="112" aria-hidden="true">
+      <circle cx="60" cy="60" r="50" class="gtrack"/>
+      <circle cx="60" cy="60" r="50" class="gfill" id="gfill"/>
+    </svg>
+    <div class="gauge-in">
+      <b id="gaugeVal">0</b>
+      <span>INTEGRITY</span>
+    </div>
+  </div>
+
+  <div class="posture" id="posture">
+    <em></em><span>CALCULATING</span>
+  </div>
+
+  <div class="stages" id="stageList"></div>
+
+  <div class="railfoot">
+    <div><b id="fCrit">0</b><span>CRITICAL</span></div>
+    <div><b id="fMajor">0</b><span>MAJOR</span></div>
+    <div><b id="fMinor">0</b><span>MINOR</span></div>
+  </div>
+</aside>
+
+<!-- ============================== INSPECTOR ============================== -->
+<section id="inspector" aria-live="polite">
+  <div class="insp-head">
+    <div class="insp-code">
+      <span id="inspStage" class="tag">RCV</span>
+      <span id="inspCode" class="code">RCV-01</span>
+      <span id="inspFlag" class="flag" hidden>RED FLAG</span>
+    </div>
+    <span id="inspIdx" class="idx">01 / 20</span>
+  </div>
+
+  <h1 id="inspTitle">Container received</h1>
+  <p id="inspVerify" class="verify"></p>
+
+  <div class="checks" id="checks"></div>
+
+  <div class="mes" id="mesBlock">
+    <div class="mes-top"><span class="chip">MES</span><b>System check</b></div>
+    <p id="inspMes"></p>
+    <div class="mes-q" id="mesQs"></div>
+  </div>
+
+  <div class="note">
+    <span>FLOOR NOTE · HINGLISH</span>
+    <p id="inspNote"></p>
+  </div>
+
+  <div class="insp-foot">
+    <button id="prevBtn" class="step">←</button>
+    <div class="dots" id="dots"></div>
+    <button id="nextBtn" class="step">→</button>
+  </div>
+</section>
+
+<!-- ============================== BOTTOM DECK ============================== -->
+<footer id="deck">
+  <div class="deck-block grow">
+    <span class="dl">VALUE STREAM</span>
+    <div class="flow" id="flow"></div>
+  </div>
+
+  <div class="deck-block">
+    <span class="dl">GRN LAG</span>
+    <b id="kpiGrn">—</b><i>hrs vs window</i>
+  </div>
+
+  <div class="deck-block">
+    <span class="dl">EVIDENCE</span>
+    <b id="kpiEvi">—</b><i>items captured</i>
+  </div>
+
+  <div class="deck-block">
+    <span class="dl">VERIFIED</span>
+    <b id="kpiDone">—</b><i>of 44 checks</i>
+  </div>
+</footer>
+
+<!-- ============================== OVERLAYS ============================== -->
+<div id="guide" hidden>
+  <div class="sheet">
+    <header>
+      <span class="chip">GUIDE</span>
+      <h2>How this console works</h2>
+      <p>One container, twenty control points, forty-four weighted checks. The floor is the plant; the rail is the audit.</p>
+    </header>
+
+    <div class="g-grid">
+      <div class="g-col">
+        <h3>Read the floor</h3>
+        <ul>
+          <li><i style="background:#39d98a"></i><div><b>Green</b><span>Control passed as verified.</span></div></li>
+          <li><i style="background:#ff4d4d"></i><div><b>Red</b><span>Failed — counted as a finding.</span></div></li>
+          <li><i style="background:#5b6675"></i><div><b>Grey</b><span>Not verified yet.</span></div></li>
+          <li><i class="ring"></i><div><b>Pulsing ring</b><span>Steps 5, 9, 16 — the red-flag controls.</span></div></li>
+        </ul>
+      </div>
+
+      <div class="g-col">
+        <h3>The four bays</h3>
+        <ul id="guideBays"></ul>
+      </div>
+    </div>
+
+    <div class="g-grid">
+      <div class="g-col">
+        <h3>Scoring</h3>
+        <p class="fine">Each check carries a severity weight — critical 1.0, major 0.62, minor 0.30. Integrity is the weighted pass rate. N/A removes a check from both sides. Posture: <b>Controlled</b> ≥95 and no critical; <b>Watch</b> ≥78 with ≤3 critical; otherwise <b>Exposed</b>.</p>
+      </div>
+      <div class="g-col">
+        <h3>Keyboard</h3>
+        <p class="fine"><kbd>←</kbd> <kbd>→</kbd> walk controls · <kbd>1</kbd>–<kbd>9</kbd> jump · <kbd>O</kbd> overview · <kbd>R</kbd> replay · <kbd>L</kbd> labels · <kbd>M</kbd> MES overlay · <kbd>Esc</kbd> close · deep links <code>#9</code></p>
+      </div>
+    </div>
+
+    <footer class="g-foot">
+      <a id="linkDeck" target="_blank" rel="noopener">Open the audit deck →</a>
+      <a id="linkSheet" target="_blank" rel="noopener">Open the tracker →</a>
+      <button id="guideClose">Enter the console</button>
+    </footer>
+  </div>
+</div>
+
+<div id="mesOverlay" hidden>
+  <div class="sheet narrow">
+    <header>
+      <span class="chip">MES</span>
+      <h2>Three questions at every station</h2>
+      <p>Mandatory inside IQC — steps 7 to 14 are verified end to end in the system.</p>
+    </header>
+    <ol class="mes-list" id="mesOverlayList"></ol>
+    <footer class="g-foot">
+      <span class="fine">A step can pass on the floor and still fail the system. Both must agree.</span>
+      <button id="mesClose">Back to the floor</button>
+    </footer>
+  </div>
+</div>
+
+<div id="nogl" hidden>
+  <b>WebGL is unavailable</b>
+  <i>Open this console in a current Chrome, Edge, Firefox or Safari window.</i>
+</div>
+
+<div id="boot">
+  <div class="bootin">
+    <div class="spinner"></div>
+    <b>AIAD</b>
+    <span>indexing 20 control points · 44 checks</span>
+    <div class="bar"><i></i></div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

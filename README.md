@@ -15,3 +15,11 @@ python3 vitrine/serve.py        # serves the floor at http://localhost:8080/
 Open it in Chrome (or any browser) at `http://localhost:8080/` — deep links
 such as `http://localhost:8080/#7` jump straight to a step.
 
+## Companion: Container Integrity Console
+
+`console/` is the flagship view: a 3D plant wired to a live audit scoring
+engine (20 control points, 44 weighted checks). See `console/README.md`.
+
+```bash
+python3 console/serve.py     # http://localhost:8090/
+```

@@ -9,6 +9,9 @@ served as static files — see `vitrine/README.md` and `vitrine/tools/verify.mjs
 Run locally:
 
 ```bash
-cd vitrine && python3 -m http.server 8080
+python3 vitrine/serve.py        # serves the floor at http://localhost:8080/
 ```
+
+Open it in Chrome (or any browser) at `http://localhost:8080/` — deep links
+such as `http://localhost:8080/#7` jump straight to a step.
 

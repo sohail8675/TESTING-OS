@@ -21,11 +21,19 @@ Static files, no build step — but it must be served (ES modules do not load
 over `file://`).
 
 ```bash
-cd vitrine
-python3 -m http.server 8080     # then open http://localhost:8080/
+python3 vitrine/serve.py        # then open http://localhost:8080/
 ```
 
-The page is also opened directly by the repo root server if one is running.
+`serve.py` serves this folder at the origin root, so `/` is the floor and all
+relative paths (`/js`, `/vendor`) resolve. Any static server works as long as
+you open the folder that contains `index.html`:
+
+```bash
+cd vitrine && python3 -m http.server 8080
+```
+
+Chrome, Edge, Firefox and Safari all run it; WebGL 2 is required (any browser
+from the last few years has it). Deep link straight to a step with `#7`.
 
 ## Controls
 

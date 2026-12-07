@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Container → Kitting · 3D Audit Floor</title>
+<meta name="theme-color" content="#07090b" />
+<meta name="description" content="Interactive 3D walk-through of the 20-step container to kitting audit: Store, IQC, Store, Kitting." />
+<link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div id="hud">
+    <header id="top">
+      <div class="brand">
+        <span class="pulse"></span>
+        <div>
+          <b>CONTAINER → KITTING</b>
+          <i>3D AUDIT FLOOR · AIAD</i>
+        </div>
+      </div>
+
+      <nav id="legend" aria-label="Stages"></nav>
+
+      <div class="tools">
+        <button data-act="tour" class="tool">▶<span>Tour</span></button>
+        <button data-act="labels" class="tool on">Aa<span>Labels</span></button>
+        <button data-act="mes" class="tool">MES<span>MES lock</span></button>
+        <button data-act="help" class="tool" aria-label="How to read this floor">?<span>Guide</span></button>
+        <button data-act="reset" class="tool">⤾<span>Reset</span></button>
+      </div>
+    </header>
+
+    <aside id="rail" aria-label="Audit stages"></aside>
+
+    <section id="card">
+      <div class="cardhead">
+        <span id="stagetag" class="tag">STORE</span>
+        <span id="flagtag" class="flag" hidden>● RED FLAG</span>
+        <span id="steptag" class="stepno">STEP 01</span>
+      </div>
+      <h1 id="title">—</h1>
+      <p id="verify" class="verify"></p>
+
+      <div class="mesbox">
+        <h2><span class="chip">MES</span> Check on the system</h2>
+        <p id="mescheck"></p>
+        <button id="mesbtn" class="mesbtn">Open the 3 MES questions</button>
+      </div>
+
+      <div class="note">
+        <span>HINGLISH NOTE</span>
+        <p id="note"></p>
+      </div>
+
+      <div class="nav">
+        <button id="prev" aria-label="Previous step">←</button>
+        <span id="counter">1 / 20</span>
+        <button id="next" aria-label="Next step">→</button>
+      </div>
+      <div class="track"><div id="trackfill"></div></div>
+    </section>
+
+    <div id="dock">
+      <button id="dprev" aria-label="Previous step">←</button>
+      <div class="dockmid">
+        <b id="dockstep">STEP 01 · STORE</b>
+        <i id="docktitle">Container received</i>
+      </div>
+      <button id="dnext" aria-label="Next step">→</button>
+    </div>
+
+    <div id="mesOverlay" hidden>
+      <div class="mespanel">
+        <div class="meshead">
+          <span class="chip">MES LOCK</span>
+          <h2>Three questions, every single step</h2>
+          <p>Store · IQC · Kitting — the same check at all 20 stations.</p>
+        </div>
+        <ol id="meslist"></ol>
+        <div class="mefoot">
+          <span>Special case: <b>MES is mandatory in IQC</b> — steps 7–14 are verified inside the system end to end.</span>
+          <button id="mesclose">Back to the floor</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="helpOverlay" hidden>
+      <div class="helppanel">
+        <div class="helphead">
+          <span class="chip">GUIDE</span>
+          <h2>How to read this floor</h2>
+          <p>One container walks left to right through four zones. Every glowing pad is one audit step — click it, or use the arrows.</p>
+        </div>
+
+        <ul class="helpstages">
+          <li><i style="background:#ff7a2f"></i><b>Store · Receiving</b><span>Steps 1–6 — documents, unloading, count, gate register, hold for IQC.</span></li>
+          <li><i style="background:#4d8dff"></i><b>IQC · Inspection</b><span>Steps 7–14 — who inspects, sampling, pass or reject, escalation. MES is mandatory here.</span></li>
+          <li><i style="background:#2fb39b"></i><b>Store · After IQC</b><span>Steps 15–17 — condition and storage, GRN after pass, issue to kitting.</span></li>
+          <li><i style="background:#9d7bff"></i><b>Kitting</b><span>Steps 18–20 — collection, route to the line, storage in the kitting area.</span></li>
+        </ul>
+
+        <div class="helprow">
+          <div><span class="legenddot ring"></span><b>Filled ring</b><p>The step you are standing on.</p></div>
+          <div><span class="legenddot red"></span><b>Red flag</b><p>Steps 5, 9 and 16 — where audits usually break down.</p></div>
+          <div><span class="legenddot blue"></span><b>MES lock on</b><p>A diamond appears at every station: verify it in the system.</p></div>
+        </div>
+
+        <div class="helpfoot">
+          <a href="#" id="linkDeck" target="_blank" rel="noopener">Open the deck</a>
+          <a href="#" id="linkSheet" target="_blank" rel="noopener">Open the audit tracker</a>
+          <button id="helpclose">Back to the floor</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="hint">Drag to look around · scroll to zoom · <kbd>←</kbd> <kbd>→</kbd> walk the 20 steps</div>
+
+    <div id="nogl" hidden>
+      <b>WebGL is not available here</b>
+      <i>Open this page in a normal browser tab to walk the 3D floor.</i>
+    </div>
+
+    <div id="loader">
+      <div class="lbox">
+        <div class="lring"></div>
+        <b>Building the audit floor</b>
+        <i>container · store · IQC · kitting</i>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="./js/scene.js"></script>
+</body>
+</html>

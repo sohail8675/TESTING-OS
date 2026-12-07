@@ -1,5 +1,7 @@
 # Container → Kitting · 3D Audit Floor
 
+**Live:** https://sohail8675.github.io/TESTING-OS/vitrine/
+
 Interactive WebGL walk-through of the audit in
 **"Container to kitting AUDIT by (AIAD)"** — four zones, twenty stations,
 one container's journey from the gate to the kitting area.

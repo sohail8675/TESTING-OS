@@ -463,6 +463,90 @@ export function computeSession(session) {
   };
 }
 
+/** ------------------------------------------------------------
+ *  Tracker ingestion.
+ *  The Audit Tracker records one row per step, with a Ground verdict
+ *  and an MES verdict. That is step-level truth, not check-level truth,
+ *  so the adapter deliberately spreads a step verdict across the checks
+ *  that belong to it instead of pretending it knows more than it does.
+ *  ------------------------------------------------------------ */
+
+const OK_WORDS = ['ok', 'okay', 'verified', 'yes', 'done', 'pass', 'passed', 'clear', 'true', '1', 'y'];
+const BAD_WORDS = [
+  'fail', 'failed', 'not ok', 'notok', 'no', 'missing', 'deviation', 'nc',
+  'rejected', 'reject', 'not done', 'pending', 'open', 'hold', 'held', '0', 'n',
+];
+const NA_WORDS = ['na', 'n/a', 'not applicable', '-', '—', 'nil', 'none'];
+
+/** normalise the free-text verdict cells the sheet actually contains */
+export function readVerdict(raw) {
+  const v = String(raw == null ? '' : raw).trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!v) return null;
+  if (NA_WORDS.includes(v)) return 'na';
+  if (OK_WORDS.includes(v)) return 'ok';
+  if (BAD_WORDS.includes(v)) return 'fail';
+  if (/^(ok|pass|verif|done|yes)/.test(v)) return 'ok';
+  if (/^(fail|not ok|missing|deviation|reject)/.test(v)) return 'fail';
+  return null; // free text we do not understand is left unverified, never guessed
+}
+
+/**
+ * Map a tracker snapshot onto the 44 checks.
+ * - a MES verdict wins on checks flagged `mes`
+ * - the Ground verdict carries the rest of the step
+ * - MES "N/A" does not erase a ground verdict; it is shown, not scored
+ * Anything absent stays absent, so the console shows a real, partial audit.
+ */
+export function fromTracker(snapshot) {
+  const results = {};
+  const rows = new Map();
+  let recorded = 0;
+
+  for (const row of snapshot?.rows || []) {
+    const n = Number(row.step);
+    if (!Number.isFinite(n) || n < 1 || n > CONTROLS.length) continue;
+    const ground = readVerdict(row.ground);
+    const mes = readVerdict(row.mes);
+    rows.set(n, { ...row, ground, mes });
+    if (ground || mes) recorded++;
+  }
+
+  for (const control of CONTROLS) {
+    const row = rows.get(control.n);
+    if (!row || (!row.ground && !row.mes)) continue;
+
+    for (const ctl of control.controls) {
+      let verdict = null;
+      if (ctl.mes) verdict = row.mes === 'na' ? row.ground : row.mes || row.ground;
+      else verdict = row.ground;
+      if (!verdict || verdict === 'na' && !ctl.mes) continue;
+
+      results[`${control.n}:${ctl.id}`] = {
+        verdict,
+        at: Date.now(),
+        by: 'Tracker',
+        evidence: row.evidence ? 1 : 0,
+      };
+    }
+  }
+
+  return {
+    id: 'AUD-2041',
+    container: 'MSKU 812 345 7',
+    supplier: 'Nordveld Components AB',
+    po: 'PO-88421',
+    grn: 'GRN-77301',
+    lot: 'LOT-2291-A',
+    site: 'Plant 02 · Narsaraopet',
+    auditor: 'AIAD audit cell',
+    started: Date.now(),
+    source: 'sheet',
+    rows,
+    recorded,
+    results,
+  };
+}
+
 /** deterministic demo data — same every load, so screenshots are comparable */
 export function demoSession(seed = 7) {
   let s = seed >>> 0;
